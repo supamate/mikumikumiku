@@ -1,4 +1,4 @@
-# Miku Time
+# ABA Miku Macro
 
 Auto-taps the note circles of Miku's songs.
 You cast the move yourself like normal (1 or 3); the macro spots the first blue
@@ -12,10 +12,10 @@ note circle on screen and taps the rest on time.
 | Your screen | Start with |
 |---|---|
 | 2560 x 1440 | `START miku.bat` (runs `miku.pyw`) |
-| 1920 x 1080 | `START miku 1080p.bat` (runs `miku_1080p.pyw`) |
+| Anything else (1080p, laptops...) | `START miku 1080p.bat` (runs `miku_1080p.pyw`) |
 
-Roblox should be **fullscreen**. In a window, open the `.pyw` in a text editor and set
-`SCREEN_SCALE` (1080p file) to the game area's height / 1440.
+Play Roblox **maximized** (windowed) or fullscreen. The 1080p version sizes itself to
+the Roblox window, so screen size, taskbar size and Windows scaling don't matter.
 
 ## Reqs
 
@@ -34,9 +34,9 @@ Nothing pops up when it starts - go into Roblox and a small label shows up there
 | F6 | Auto-notes on / off |
 | F7 | Tap logger (tap a song yourself, copies a timing line) |
 | F8 | Show what the hotbar reads |
-| **Ctrl+F8**, **then 0-7** | **Teach a move name (see below) IMPORTANT** |
+**| Ctrl+F8, then 0-7 | Teach a move name (see below) | IMPORTANT**
 | Ctrl+Alt+F8 | Forget taught names |
-| F9 | Reload (after editing *gs) |
+| F9 | Reload (after editing timings) |
 | Click | Stops notes that are playing |
 | / | Pause while typing in chat (Enter, Esc or a click resumes) |
 | Ctrl+End | Exit (or right-click the teal tray icon -> Exit) |
@@ -45,7 +45,7 @@ Nothing pops up when it starts - go into Roblox and a small label shows up there
 
 Press **F8**. If a move shows the wrong name or none, show that move on your hotbar,
 press **Ctrl+F8**, then its number. You only do this once per move; it is saved in
-`MikuSongs.ini` / `MikuSongs_1080p.ini`.
+`MikuSongs.ini` / `MikuSongs_1080p.ini` next to the script.
 
 | Key | Move | Key | Move |
 |---|---|---|---|
@@ -67,9 +67,7 @@ counted from when the song's first circle shows up.
 Songs in `FOLLOW_SONGS` (Rolling Girl) tap every circle a fixed time after it appears
 instead. Save, then press **F9** in game.
 
-`miku_taps.log` records circle and tap times for each run, handy for tuning.
-
 ## Files it creates
 
-`miku_taps*.log`, `miku_errors*.log`, `MikuSongs*.ini` and `miku.pid` are made next
-to the script while it runs. They are personal to your PC and ignored by git.
+Only `MikuSongs.ini` / `MikuSongs_1080p.ini` (your taught move names), and only after
+you teach a move. No log files.

@@ -1,7 +1,7 @@
 """
-=== ABA Miku Macro (Python, all in one) - 1920x1080 VERSION ===
-(made from miku.pyw: same timings/keys, circle finder sized for a 1080p screen.
- Uses its own MikuSongs_1080p.ini + miku_*_1080p.log; starting it closes miku.pyw.)
+=== ABA Miku Macro (Python, all in one) - ANY SCREEN VERSION ===
+(made from miku.pyw: same timings/keys, circle finder sizes itself to the Roblox window.
+ Uses its own MikuSongs_1080p.ini.)
 Start: double-click this file (no window opens; a small label shows up in Roblox).
 
 MOVES - press 1 or 3 yourself like normal. The macro waits for that move's first
@@ -23,8 +23,7 @@ KEYS (only while Roblox is the active window):
   Ctrl+End   exit (works anywhere) - or right-click the round teal icon
              by the clock (taskbar tray) -> Exit / Reload
 
-Files next to this one: miku_taps.log (circle + tap times for Rolling Girl,
-Monitoring and Sound Star), miku_errors.log (anything that went wrong), MikuSongs.ini (taught names).
+Files: MikuSongs_1080p.ini next to this one (taught names). No log files.
 """
 
 # ############################ SONG TIMINGS ############################
@@ -115,8 +114,21 @@ TEACH_ORDER = ("Leek Spin", "Magical Cure", "Senbonzakura", "Rolling Girl", "Mon
                "Sound Star", "Musical Score")
 
 # ---------------- circle look (measured from your screenshots) ----------------
-SCREEN_SCALE = 0.75  # 1080p version: everything on screen is 1080/1440 = 3/4 the size
-                     # (Roblox in a window? use its game-area height / 1440, e.g. 1017 high -> 0.71)
+# Sizes below were measured on a maximized Roblox window whose game area was
+# 1351 px high. The game area is read from the Roblox window every time you
+# cast, so any monitor, taskbar size or Windows scaling sizes itself.
+# Play maximized (windowed) or fullscreen.
+REF_GAME_H = 1351
+SCREEN_SCALE = 0.75  # only used if the game area can't be read
+
+
+def game_scale(game_h):
+    """How big things are in a game area this many px high, compared to the measured one."""
+    if not game_h or game_h < 200:
+        return SCREEN_SCALE
+    return min(2.0, max(0.4, game_h / REF_GAME_H))
+
+
 CELL = 16            # blue blobs are found on a 1/16 grid (a circle is ~14 cells across)
 MIN_CELLS = 30
 MIN_SPAN = 7
@@ -139,14 +151,13 @@ import time
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ERR_LOG = os.path.join(HERE, "miku_errors_1080p.log")
-TAP_LOG = os.path.join(HERE, "miku_taps_1080p.log")
+ERR_LOG = TAP_LOG = os.devnull              # this version writes no log files
 INI = os.path.join(HERE, "MikuSongs_1080p.ini")
-PID_FILE = os.path.join(HERE, "miku.pid")
+PID_FILE = os.path.join(os.environ.get("TEMP") or HERE, "aba_miku_macro.pid")
 
-if sys.stderr is None:                       # pythonw: send crashes to the log
+if sys.stderr is None:                       # pythonw: nowhere to print to
     try:
-        sys.stderr = open(ERR_LOG, "a", encoding="utf-8", buffering=1)
+        sys.stderr = open(os.devnull, "w")
     except OSError:
         pass
 
@@ -455,9 +466,13 @@ def find_circles(img, digit, sc=SCREEN_SCALE, mask=None):
     for n, tx, ty, x0, x1, y0, y1 in blobs(mask):
         if n < MIN_CELLS or x1 - x0 < MIN_SPAN or y1 - y0 < MIN_SPAN:
             continue
-        cx, cy = (tx / n) * cell + cell / 2, (ty / n) * cell + cell / 2
-        if circle_digit(img, cx, cy, sc) == digit:
-            found.append((cx, cy))
+        # middle of the blue, then middle of its box (the white digit can split
+        # the blue so the first guess lands off to one side at some sizes)
+        for cx, cy in (((tx / n) * cell + cell / 2, (ty / n) * cell + cell / 2),
+                       ((x0 + x1 + 1) / 2 * cell, (y0 + y1 + 1) / 2 * cell)):
+            if circle_digit(img, cx, cy, sc) == digit:
+                found.append((cx, cy))
+                break
     return found
 
 
@@ -579,7 +594,7 @@ def watcher_process(conn):
                     x, y, w, h = region
                     x0, y0, x1, y1 = max(0, x), max(0, y), min(sw, x + w), min(sh, y + h)
                     job = {"req": req, "digit": digit, "deadline": deadline, "region": (x0, y0, x1, y1),
-                           "tracker": Tracker(), "early": early, "hist": [], "base": None,
+                           "tracker": Tracker(game_scale(h)), "sc": game_scale(h), "early": early, "hist": [], "base": None,
                            "last": -1e9, "frames": 0, "work": 0.0, "worst": 0.0, "prev": None,
                            "grab": 0.0, "skipped": 0}
                     continue
@@ -608,8 +623,8 @@ def watcher_process(conn):
                 continue                     # same frame as last time
             job["prev"] = shown
             w0 = now_ms()
-            mask = blue_grid(img)
-            found = find_circles(img, job["digit"], mask=mask)
+            mask = blue_grid(img, job["sc"])
+            found = find_circles(img, job["digit"], job["sc"], mask=mask)
             if job["early"] and mask is not None:
                 if job["base"] is None:
                     job["base"] = mask
@@ -625,11 +640,11 @@ def watcher_process(conn):
             for cx, cy in new:
                 t = shown
                 if job["early"] and mask is not None:
-                    t = first_blue(job["hist"], int(cx // (CELL * SCREEN_SCALE)), int(cy // (CELL * SCREEN_SCALE)), shown,
+                    t = first_blue(job["hist"], int(cx // (CELL * job["sc"])), int(cy // (CELL * job["sc"])), shown,
                                    job["last"] + MIN_GAP_MS, job["base"])
                 job["last"] = t
                 conn.send(("stats", job["req"], job["frames"], job["work"] / job["frames"], job["worst"],
-                           job["grab"] / job["frames"], job["skipped"]))
+                           job["grab"] / job["frames"], job["skipped"], job["sc"]))
                 conn.send(("circle", job["req"], t, shown))
         except (EOFError, BrokenPipeError, ConnectionError):
             break                            # the macro closed
@@ -1053,7 +1068,7 @@ class Macro:
                     self.teach(ev[1])
             except Exception:
                 log_error("skipped a glitch: " + traceback.format_exc())
-                self.ui.tip("Macro skipped a glitch (saved in miku_errors.log) - still running", 2500)
+                self.ui.tip("Macro skipped a glitch - still running", 2500)
                 for n in (1, 3):
                     if not key_down(0x30 + n):
                         send_scan(digit_scan(n), True)
@@ -1265,7 +1280,8 @@ class Macro:
             body += "\n      recognised late by: " + "  ".join(str(rnd(b - a)) for a, b in zip(early, seen))
         if stats:
             body += (f"\n      watcher: {stats[0]} frames, grab {stats[3]:.1f} ms + check {stats[1]:.1f} ms each"
-                     f" (worst check {stats[2]:.0f}), frames skipped: {stats[4]}")
+                     f" (worst check {stats[2]:.0f}), frames skipped: {stats[4]}"
+                     + (f", size x{stats[5]:.2f}" if len(stats) > 5 else ""))
         log_run(f"{name} ({how})  circle +{rnd(first - press)}", body)
 
     def pick_song(self, idx):
@@ -1782,7 +1798,7 @@ def main():
     def check_watcher():
         if not macro.watcher.alive:
             log_error("circle watcher didn't start within 10 s")
-            ui.tip("!! Circle watcher didn't start - notes are off. Details in miku_errors.log", 10000)
+            ui.tip("!! Circle watcher didn't start - notes are off. Try START again", 10000)
         elif macro.watcher.kind != "fast":
             ui.tip("Note: fast screen capture isn't available - using the slower kind (+-10 ms)", 6000)
     ui.root.after(10000, check_watcher)

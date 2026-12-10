@@ -21,8 +21,7 @@ KEYS (only while Roblox is the active window):
   Ctrl+End   exit (works anywhere) - or right-click the round teal icon
              by the clock (taskbar tray) -> Exit / Reload
 
-Files next to this one: miku_taps.log (circle + tap times for Rolling Girl,
-Monitoring and Sound Star), miku_errors.log (anything that went wrong), MikuSongs.ini (taught names).
+Files: MikuSongs.ini next to this one (taught names). No log files.
 """
 
 # ############################ SONG TIMINGS ############################
@@ -135,14 +134,13 @@ import time
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ERR_LOG = os.path.join(HERE, "miku_errors.log")
-TAP_LOG = os.path.join(HERE, "miku_taps.log")
+ERR_LOG = TAP_LOG = os.devnull              # this version writes no log files
 INI = os.path.join(HERE, "MikuSongs.ini")
-PID_FILE = os.path.join(HERE, "miku.pid")
+PID_FILE = os.path.join(os.environ.get("TEMP") or HERE, "aba_miku_macro.pid")
 
-if sys.stderr is None:                       # pythonw: send crashes to the log
+if sys.stderr is None:                       # pythonw: nowhere to print to
     try:
-        sys.stderr = open(ERR_LOG, "a", encoding="utf-8", buffering=1)
+        sys.stderr = open(os.devnull, "w")
     except OSError:
         pass
 
@@ -1049,7 +1047,7 @@ class Macro:
                     self.teach(ev[1])
             except Exception:
                 log_error("skipped a glitch: " + traceback.format_exc())
-                self.ui.tip("Macro skipped a glitch (saved in miku_errors.log) - still running", 2500)
+                self.ui.tip("Macro skipped a glitch - still running", 2500)
                 for n in (1, 3):
                     if not key_down(0x30 + n):
                         send_scan(digit_scan(n), True)
@@ -1778,7 +1776,7 @@ def main():
     def check_watcher():
         if not macro.watcher.alive:
             log_error("circle watcher didn't start within 10 s")
-            ui.tip("!! Circle watcher didn't start - notes are off. Details in miku_errors.log", 10000)
+            ui.tip("!! Circle watcher didn't start - notes are off. Try START again", 10000)
         elif macro.watcher.kind != "fast":
             ui.tip("Note: fast screen capture isn't available - using the slower kind (+-10 ms)", 6000)
     ui.root.after(10000, check_watcher)

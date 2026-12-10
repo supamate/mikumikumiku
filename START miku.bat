@@ -49,6 +49,6 @@ if /i "%~1"=="test" exit /b 0
 echo.
 echo Starting the macro. Nothing pops up: go into Roblox - a small label shows
 echo up there. To close it: Ctrl+End, or right-click the round teal icon by the
-echo clock -^> Exit. Problems get written to miku_errors.log.
+echo clock -^> Exit.
 if "%PY%"=="py -3" (start "" pyw -3 miku.pyw) else (start "" pythonw miku.pyw)
 timeout /t 8
