@@ -1,4 +1,4 @@
-# ABA Miku Macro
+# Miku Time
 
 Auto-taps the note circles of Miku's songs.
 You cast the move yourself like normal (1 or 3); the macro spots the first blue
