@@ -34,9 +34,9 @@ Nothing pops up when it starts - go into Roblox and a small label shows up there
 | F6 | Auto-notes on / off |
 | F7 | Tap logger (tap a song yourself, copies a timing line) |
 | F8 | Show what the hotbar reads |
-| **Ctrl+F8, then 0-7 | Teach a move name (see below) IMPORTANT** |
+| **Ctrl+F8**, then 0-7 | Teach a move name (see below) **IMPORTANT** |
 | Ctrl+Alt+F8 | Forget taught names |
-| F9 | Reload (after editing timings) |
+| F9 | Reload (after editing *gs) |
 | Click | Stops notes that are playing |
 | / | Pause while typing in chat (Enter, Esc or a click resumes) |
 | Ctrl+End | Exit (or right-click the teal tray icon -> Exit) |
