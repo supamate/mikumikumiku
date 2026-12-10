@@ -1,10 +1,9 @@
-# ABA Miku Macro
+# Miku time
 
 Auto-taps the note circles of Miku's songs.
-You cast the move yourself like normal (1 or 3); the macro spots the first blue
-note circle on screen and taps the rest on time.
+You cast the move yourself like normal after running.
 
-- Runs quietly in the background with a small label in Roblox and a tray icon to close it
+- Runs in the background with a small label in Roblox and a tray icon to close it
 - Windows only
 
 ## Which file?
